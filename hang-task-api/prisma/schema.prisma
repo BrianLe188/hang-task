@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  // output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       Int     @id @default(autoincrement())
+  email    String  @unique
+  password String
+  name     String
+  picture  String?
+  phone    String?
+
+  reviewedTasks Task[]         @relation(name: "UserReviewedTasks")
+  assignedTasks Task[]         @relation(name: "AssignedTasks")
+  Notification  Notification[] @relation(name: "UserReceiverNotifications")
+  activities    Activity[]     @relation(name: "CreatorActivities")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Task {
+  id               Int       @id @default(autoincrement())
+  title            String
+  content          String
+  type             String?
+  status           String?
+  dueDate          DateTime?
+  priority         String?
+  clientPointerKey String    @unique
+
+  reviewer   User? @relation(name: "UserReviewedTasks", fields: [reviewerId], references: [id])
+  reviewerId Int?
+
+  assignee   User? @relation(name: "AssignedTasks", fields: [assigneeId], references: [id])
+  assigneeId Int?
+
+  activities Activity[] @relation(name: "TaskActivities")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Attachment {
+  id         Int    @id @default(autoincrement())
+  path       String
+  name       String
+  size       Int
+  pointerKey String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id       Int    @id @default(autoincrement())
+  template String
+  extra    Json?
+
+  receiver   User? @relation(name: "UserReceiverNotifications", fields: [receiverId], references: [id])
+  receiverId Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Activity {
+  id    Int    @id @default(autoincrement())
+  type  String
+  extra Json?
+
+  creator   User? @relation(name: "CreatorActivities", fields: [creatorId], references: [id])
+  creatorId Int?
+
+  task   Task? @relation(name: "TaskActivities", fields: [taskId], references: [id])
+  taskId Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
